@@ -205,6 +205,14 @@ func (p *LogsPump) pumpLogs(event *docker.APIEvents, backlog bool, inactivityTim
 	id := normalID(event.ID)
 	container, err := p.client.InspectContainerWithOptions(docker.InspectContainerOptions{ID: id})
 	assert(err, defaultPumpName)
+	if taskName, ok := container.Config.Labels["com.docker.swarm.task.name"]; ok {
+		// taskName is "<service>.<slot>.<task_id>" (e.g. "hbapi_celeryworker.1.sm304z67akwuqt6d7t96n0iiu").
+		// Strip the random task ID suffix to get "<service>.<slot>" (e.g. "hbapi_celeryworker.1").
+		if idx := strings.LastIndex(taskName, "."); idx != -1 {
+			taskName = taskName[:idx]
+		}
+		container.Name = "/" + taskName
+	}
 	if ignoreContainerTTY(container) {
 		debug("pump.pumpLogs():", id, "ignored: tty enabled")
 		return

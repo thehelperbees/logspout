@@ -1,5 +1,7 @@
 NAME=logspout
 VERSION=$(shell cat VERSION)
+DATE := $(shell date +%Y.%m.%d)
+GCR_IMAGE := gcr.io/the-helper-bees/logspout
 # max image size of 40MB
 MAX_IMAGE_SIZE := 40000000
 
@@ -36,6 +38,10 @@ build:
 build-custom:
 	docker tag $(NAME):$(VERSION) gliderlabs/$(NAME):master
 	cd custom && docker build -t $(NAME):custom .
+
+.PHONY: publish-gcr
+publish-gcr:
+	docker buildx build --push --platform linux/amd64 -t $(GCR_IMAGE):$(DATE) .
 
 lint-requirements:
 ifeq ($(shell which golangci-lint), )
